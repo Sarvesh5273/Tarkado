@@ -51,6 +51,13 @@ def _recent(stamp, user, generation, max_age):
     return timedelta(0) <= elapsed <= max_age
 
 
+def _proof_max_age():
+    # Operator override from runtime.login_seconds(); otherwise the 15-minute default.
+    from django.conf import settings
+    seconds = getattr(settings, "TARKADO_LOGIN_SECONDS", None)
+    return timedelta(seconds=seconds) if seconds else PROOF_MAX_AGE
+
+
 def mfa_required(member):
     return (member.role == "admin" or member.can_approve_pilots
             or TOTPDevice.objects.filter(user_id=member.user_id, confirmed=True).exists())
@@ -59,7 +66,7 @@ def mfa_required(member):
 def primary_verified(request, member=None):
     member = member or current_member(request.user)
     state = MFAState.objects.filter(user_id=member.user_id).first()
-    if state is None or not _recent(request.session.get(PROOF_KEY), member.user, state.generation, PROOF_MAX_AGE):
+    if state is None or not _recent(request.session.get(PROOF_KEY), member.user, state.generation, _proof_max_age()):
         return False
     device = getattr(request.user, "otp_device", None)
     if not isinstance(device, TOTPDevice) or device.user_id != member.user_id or not device.confirmed:
