@@ -55,7 +55,10 @@ class Stack:
         socket = STATE / "store" / "company.sock"
         if socket.exists() or socket.is_symlink():
             socket.unlink()  # only this supervisor serves this demo store
-        env = dict(CHILD_ENV, PYTHONPATH=f"{ROOT}:{DEMO}", TARKADO_DEMO_INTEGRATION_CONFIG=str(PRIVATE / "integration-config.json"))
+        # DEMO day: a presenter's manager sign-in stays valid for 9 h instead of 30 min
+        # (closing the browser still ends it; approvals still need a fresh password + code).
+        env = dict(CHILD_ENV, PYTHONPATH=f"{ROOT}:{DEMO}", TARKADO_DEMO_INTEGRATION_CONFIG=str(PRIVATE / "integration-config.json"),
+                   TARKADO_LOGIN_SECONDS="32400")
         self.company = subprocess.Popen([PYTHON, "-m", "engine", "company", "service", "--store", str(STATE / "store"),
                                          "--deployment", str(PRIVATE / "deployment.json"),
                                          "--integration-manifest", str(PRIVATE / "integration-manifest.json"),

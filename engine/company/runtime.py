@@ -25,6 +25,19 @@ def check_private_file(path):
             raise ValueError("Company state file must be a private regular file owned by this operator.")
 
 
+def login_seconds():
+    """Optional operator override (TARKADO_LOGIN_SECONDS, 300-43200) for how long a
+    browser sign-in stays valid. Unset keeps the defaults: a 30-minute session and a
+    15-minute authenticator check. Sensitive actions still need a fresh password and
+    code, and closing the browser still ends the session."""
+    value = os.environ.get("TARKADO_LOGIN_SECONDS")
+    if value is None:
+        return None
+    if not value.isdigit() or not 300 <= int(value) <= 43200:
+        raise ValueError("TARKADO_LOGIN_SECONDS must be a whole number of seconds from 300 to 43200.")
+    return int(value)
+
+
 def configure(directory, create=False, deployment=None):
     from django.conf import settings
     from django.core.management.utils import get_random_secret_key
@@ -80,7 +93,8 @@ def configure(directory, create=False, deployment=None):
         USE_TZ=True, TIME_ZONE="UTC", LOGIN_URL="/login/", SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Strict", CSRF_COOKIE_HTTPONLY=True, CSRF_COOKIE_SAMESITE="Strict",
         SESSION_COOKIE_NAME="tarkado_sessionid", CSRF_COOKIE_NAME="tarkado_csrftoken",
-        SESSION_EXPIRE_AT_BROWSER_CLOSE=True, SESSION_COOKIE_AGE=1800, X_FRAME_OPTIONS="DENY",
+        SESSION_EXPIRE_AT_BROWSER_CLOSE=True, SESSION_COOKIE_AGE=login_seconds() or 1800,
+        TARKADO_LOGIN_SECONDS=login_seconds(), X_FRAME_OPTIONS="DENY",
         OTP_TOTP_ISSUER="Tarkado", OTP_TOTP_SYNC=False, OTP_TOTP_THROTTLE_FACTOR=1,
         OTP_STATIC_THROTTLE_FACTOR=1, OTP_ADMIN_HIDE_SENSITIVE_DATA=True,
         DATA_UPLOAD_MAX_MEMORY_SIZE=131072, FILE_UPLOAD_MAX_MEMORY_SIZE=131072,
